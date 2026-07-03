@@ -1,0 +1,147 @@
+-- Универсальный Avatar Copier (Local only)
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+
+-- Создаём GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "AvatarCopier"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 300, 0, 150)
+Frame.Position = UDim2.new(0.5, -150, 0.5, -75)
+Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Frame.BorderSizePixel = 0
+Frame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 8)
+UICorner.Parent = Frame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundTransparency = 1
+Title.Text = "Копировщик Аватара"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBold
+Title.Parent = Frame
+
+local TextBox = Instance.new("TextBox")
+TextBox.Size = UDim2.new(0.9, 0, 0, 40)
+TextBox.Position = UDim2.new(0.05, 0, 0.4, 0)
+TextBox.PlaceholderText = "Введи никнейм..."
+TextBox.Text = ""
+TextBox.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+TextBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+TextBox.TextScaled = true
+TextBox.Font = Enum.Font.Gotham
+TextBox.Parent = Frame
+
+local TextCorner = Instance.new("UICorner")
+TextCorner.CornerRadius = UDim.new(0, 6)
+TextCorner.Parent = TextBox
+
+local ApplyButton = Instance.new("TextButton")
+ApplyButton.Size = UDim2.new(0.9, 0, 0, 40)
+ApplyButton.Position = UDim2.new(0.05, 0, 0.7, 0)
+ApplyButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+ApplyButton.Text = "Применить"
+ApplyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ApplyButton.TextScaled = true
+ApplyButton.Font = Enum.Font.GothamBold
+ApplyButton.Parent = Frame
+
+local ButtonCorner = Instance.new("UICorner")
+ButtonCorner.CornerRadius = UDim.new(0, 6)
+ButtonCorner.Parent = ApplyButton
+
+-- Функция копирования аватара
+local function copyAvatar(username)
+    if not username or username == "" then
+        warn("Введите никнейм!")
+        return
+    end
+    
+    local success, targetPlayer = pcall(function()
+        return Players:FindFirstChild(username) or Players:GetUserIdFromNameAsync(username)
+    end)
+    
+    if not success then
+        warn("Игрок не найден!")
+        return
+    end
+    
+    local userId
+    if typeof(targetPlayer) == "Instance" then
+        userId = targetPlayer.UserId
+    else
+        userId = targetPlayer
+    end
+    
+    local character = LocalPlayer.Character
+    if not character then
+        warn("Ваш персонаж не загружен!")
+        return
+    end
+    
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then
+        warn("Humanoid не найден!")
+        return
+    end
+    
+    -- Получаем описание аватара
+    local descSuccess, description = pcall(function()
+        return Players:GetHumanoidDescriptionFromUserId(userId)
+    end)
+    
+    if not descSuccess or not description then
+        warn("Не удалось получить описание аватара!")
+        return
+    end
+    
+    -- Применяем локально (визуально только для тебя)
+    pcall(function()
+        humanoid:ApplyDescription(description)
+    end)
+    
+    print("Аватар скопирован: " .. username)
+end
+
+-- Обработчик кнопки
+ApplyButton.MouseButton1Click:Connect(function()
+    -- Анимация нажатия
+    TweenService:Create(ApplyButton, TweenInfo.new(0.1), {Size = UDim2.new(0.85, 0, 0, 35)}):Play()
+    wait(0.1)
+    TweenService:Create(ApplyButton, TweenInfo.new(0.1), {Size = UDim2.new(0.9, 0, 0, 40)}):Play()
+    
+    copyAvatar(TextBox.Text)
+end)
+
+-- Drag для окна (удобно)
+local dragging, dragInput, dragStart, startPos
+Frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = Frame.Position
+    end
+end)
+
+Frame.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        Frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+print("Avatar Copier загружен! Введите ник и нажмите Применить.")
